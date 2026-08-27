@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cyan rounded card background for calculator body -->
+    <path
+        android:fillColor="#1E1E2F"
+        android:pathData="M22,18h64a8,8 0 0,1 8,8v64a8,8 0 0,1 -8,8H22a8,8 0 0,1 -8,-8V26a8,8 0 0,1 8,-8z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.5"/>
+    <!-- Display area -->
+    <path
+        android:fillColor="#1A00E5FF"
+        android:pathData="M30,28h48a4,4 0 0,1 4,4v18a4,4 0 0,1 -4,4H30a4,4 0 0,1 -4,-4V32a4,4 0 0,1 4,-4z"/>
+    <!-- Display text hint (3 white lines mimicking digits) -->
+    <path
+        android:fillColor="#E0FFFFFF"
+        android:pathData="M38,42h32v2h-32zM38,47h22v2h-22z"/>
+    <!-- Buttons: 3x3 grid simplified -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,60h12a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H30a2,2 0 0,1 -2,-2V62a2,2 0 0,1 2,-2zM48,60h12a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H48a2,2 0 0,1 -2,-2V62a2,2 0 0,1 2,-2zM66,60h12a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H66a2,2 0 0,1 -2,-2V62a2,2 0 0,1 2,-2z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,78h12a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2H30a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2zM48,78h12a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2H48a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2zM66,78h12a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2H66a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2z"/>
+    <!-- Operator accent (+ like) -->
+    <path
+        android:fillColor="#E040FB"
+        android:pathData="M66,78h12a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2H66a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="0"/>
+</vector>

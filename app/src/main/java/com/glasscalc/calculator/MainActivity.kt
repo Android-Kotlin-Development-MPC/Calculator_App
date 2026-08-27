@@ -6,12 +6,12 @@ import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.glasscalc.calculator.databinding.ActivityMainBinding
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.text.DecimalFormat
 
@@ -25,6 +25,11 @@ class MainActivity : AppCompatActivity() {
     private var hasDecimal = false
     private var lastResultShown = false
     private var isErrorState = false
+    private var openParensCount = 0
+
+    // Repeat-equals state
+    private var lastOperator: String? = null
+    private var lastOperand: String? = null
 
     // Display
     private var expressionDisplay = StringBuilder()
@@ -49,25 +54,20 @@ class MainActivity : AppCompatActivity() {
     // ─────────────────────────────────────────────
 
     private fun applyBlurEffects() {
+        // FIX: blurring the view itself with RenderEffect blurs its CONTENT (text/icons)
+        // making buttons unreadable/near-invisible (as seen in screenshot: only frosted
+        // card with "0" visible). Glass effect should be translucent background only,
+        // not a self-blur. Keep blur disabled for buttons; optionally keep subtle blur
+        // on displayCard background layer. On API 31+ we could blur *behind* the card
+        // via window background, but for reliability we skip self-blur.
+        // If you want frosted glass, keep it lightweight and only on displayCard:
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val blurRadius = 20f
-            val blurEffect = RenderEffect.createBlurEffect(
-                blurRadius, blurRadius, Shader.TileMode.CLAMP
-            )
-
-            fun applyToView(view: View) {
-                view.setRenderEffect(blurEffect)
-            }
-
-            // Blur the glass card and glass buttons for authentic frosted look
-            applyToView(binding.displayCard)
-
-            val grid = binding.buttonGrid
-            for (i in 0 until grid.childCount) {
-                applyToView(grid.getChildAt(i))
-            }
+            // Uncomment to keep a subtle blur on display card only (radius 8-12 is enough):
+            // val blurEffect = RenderEffect.createBlurEffect(12f, 12f, Shader.TileMode.CLAMP)
+            // binding.displayCard.setRenderEffect(blurEffect)
+            // Buttons intentionally NOT blurred - their drawable backgrounds already
+            // provide the glass look (#1FFFFFFF with white stroke).
         }
-        // On older APIs the translucent drawables alone provide the glass effect
     }
 
     // ─────────────────────────────────────────────
@@ -76,9 +76,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupButtonListeners() {
         val numberListener = View.OnClickListener { v ->
+            val tv = v as TextView
             performHaptic(v)
-            animatePress(v as TextView)
-            onNumberEntered((v as TextView).text.toString())
+            animatePress(tv)
+            onNumberEntered(tv.text.toString())
         }
 
         val operatorListener = View.OnClickListener { v ->
@@ -131,6 +132,13 @@ class MainActivity : AppCompatActivity() {
             onClearPressed()
         }
 
+        // Backspace
+        binding.btnBackspace.setOnClickListener { v ->
+            performHaptic(v)
+            animatePress(v as TextView)
+            onBackspacePressed()
+        }
+
         // Negate
         binding.btnNegate.setOnClickListener { v ->
             performHaptic(v)
@@ -143,6 +151,19 @@ class MainActivity : AppCompatActivity() {
             performHaptic(v)
             animatePress(v as TextView)
             onPercentPressed()
+        }
+
+        // Parentheses
+        binding.btnOpenParen.setOnClickListener { v ->
+            performHaptic(v)
+            animatePress(v as TextView)
+            onOpenParenPressed()
+        }
+
+        binding.btnCloseParen.setOnClickListener { v ->
+            performHaptic(v)
+            animatePress(v as TextView)
+            onCloseParenPressed()
         }
     }
 
@@ -159,6 +180,8 @@ class MainActivity : AppCompatActivity() {
             currentNumber.clear()
             hasDecimal = false
             lastResultShown = false
+            lastOperator = null
+            lastOperand = null
         }
 
         if (currentNumber.toString() == "0" && digit == "0") return
@@ -181,6 +204,8 @@ class MainActivity : AppCompatActivity() {
             currentNumber.append("0")
             hasDecimal = false
             lastResultShown = false
+            lastOperator = null
+            lastOperand = null
         }
 
         if (!hasDecimal) {
@@ -194,7 +219,9 @@ class MainActivity : AppCompatActivity() {
     private fun onOperatorEntered(op: String) {
         if (isErrorState) onClearPressed()
 
-        // If we just showed a result, continue from that result
+        lastOperator = null
+        lastOperand = null
+
         if (lastResultShown) {
             expressionTokens.clear()
             expressionDisplay.clear()
@@ -203,19 +230,19 @@ class MainActivity : AppCompatActivity() {
             lastResultShown = false
         }
 
-        // Commit current number
         val num = currentNumber.toString()
-        if (num.isNotEmpty() && num != "0" || currentNumber.isNotEmpty()) {
+        if (num.isNotEmpty() && (num != "0" || currentNumber.length > 1)) {
             expressionTokens.add(num)
             expressionDisplay.append(formatExpressionNumber(num))
         }
 
-        // If last token is also an operator, replace it
         if (expressionDisplay.isNotEmpty()) {
             val lastChar = expressionDisplay.last()
             if (lastChar in listOf('+', '−', '×', '÷')) {
                 expressionDisplay.deleteCharAt(expressionDisplay.length - 1)
-                expressionTokens.removeAt(expressionTokens.size - 1)
+                if (expressionTokens.isNotEmpty()) {
+                    expressionTokens.removeAt(expressionTokens.size - 1)
+                }
             }
         }
 
@@ -230,14 +257,29 @@ class MainActivity : AppCompatActivity() {
     private fun onEqualsPressed() {
         if (isErrorState) return
 
-        // Commit trailing number
         val num = currentNumber.toString()
         if (num.isNotEmpty()) {
             expressionTokens.add(num)
             expressionDisplay.append(formatExpressionNumber(num))
+        } else if (lastResultShown && lastOperator != null && lastOperand != null) {
+            expressionTokens.clear()
+            expressionDisplay.clear()
+            val result = resultDisplay
+            expressionTokens.add(result)
+            expressionDisplay.append(result)
+            expressionTokens.add(lastOperator!!)
+            expressionDisplay.append(lastOperator!!)
+            expressionTokens.add(lastOperand!!)
+            expressionDisplay.append(formatExpressionNumber(lastOperand!!))
         }
 
         if (expressionTokens.size < 1) return
+
+        while (openParensCount > 0) {
+            expressionTokens.add(")")
+            expressionDisplay.append(")")
+            openParensCount--
+        }
 
         val result = evaluateExpression(expressionTokens.toList())
 
@@ -246,6 +288,11 @@ class MainActivity : AppCompatActivity() {
             "Error"
         } else {
             formatResult(result)
+        }
+
+        if (!lastResultShown && expressionTokens.size >= 3) {
+            lastOperator = expressionTokens[expressionTokens.size - 2]
+            lastOperand = expressionTokens.last()
         }
 
         expressionDisplay.append("=")
@@ -262,8 +309,52 @@ class MainActivity : AppCompatActivity() {
         hasDecimal = false
         lastResultShown = false
         isErrorState = false
+        openParensCount = 0
+        lastOperator = null
+        lastOperand = null
         resultDisplay = "0"
         updateDisplay()
+    }
+
+    private fun onBackspacePressed() {
+        if (isErrorState) {
+            onClearPressed()
+            return
+        }
+        if (lastResultShown) return
+
+        if (currentNumber.isNotEmpty() && currentNumber.toString() != "0") {
+            currentNumber.deleteCharAt(currentNumber.length - 1)
+            if (currentNumber.isEmpty() || currentNumber.toString() == "-") {
+                currentNumber = StringBuilder("0")
+                hasDecimal = false
+            } else if (currentNumber.last() != '.') {
+                // keep hasDecimal accurate
+            }
+            resultDisplay = currentNumber.toString()
+            updateDisplay()
+            return
+        }
+
+        if (expressionTokens.isNotEmpty()) {
+            val lastToken = expressionTokens.removeAt(expressionTokens.size - 1)
+            if (lastToken == ")") {
+                openParensCount++
+                currentNumber = StringBuilder("0")
+            } else if (lastToken == "(") {
+                openParensCount = (openParensCount - 1).coerceAtLeast(0)
+                currentNumber = StringBuilder("0")
+            } else if (lastToken in listOf("+", "−", "×", "÷")) {
+                currentNumber = StringBuilder("0")
+            } else {
+                currentNumber = StringBuilder(lastToken)
+                hasDecimal = lastToken.contains(".")
+            }
+
+            rebuildExpressionDisplay()
+            resultDisplay = currentNumber.toString()
+            updateDisplay()
+        }
     }
 
     private fun onNegatePressed() {
@@ -285,7 +376,30 @@ class MainActivity : AppCompatActivity() {
     private fun onPercentPressed() {
         if (isErrorState) return
 
-        val num = currentNumber.toString().toDoubleOrNull() ?: return
+        val numStr = currentNumber.toString()
+        val num = numStr.toDoubleOrNull() ?: return
+
+        if (expressionTokens.size >= 2) {
+            val lastOp = expressionTokens.lastOrNull { it in listOf("+", "−", "×", "÷") }
+            if (lastOp != null) {
+                val precedingNumStr = expressionTokens.lastOrNull { it !in listOf("+", "−", "×", "÷", "(", ")") }
+                val precedingNum = precedingNumStr?.toDoubleOrNull()
+
+                if (precedingNum != null) {
+                    val pctValue = when (lastOp) {
+                        "+", "−" -> precedingNum * num / 100.0
+                        "×", "÷" -> num / 100.0
+                        else -> num / 100.0
+                    }
+                    currentNumber = StringBuilder(formatResult(pctValue))
+                    hasDecimal = currentNumber.contains(".")
+                    resultDisplay = currentNumber.toString()
+                    updateDisplay()
+                    return
+                }
+            }
+        }
+
         val pct = num / 100.0
         currentNumber = StringBuilder(formatResult(pct))
         hasDecimal = currentNumber.contains(".")
@@ -293,82 +407,132 @@ class MainActivity : AppCompatActivity() {
         updateDisplay()
     }
 
+    private fun onOpenParenPressed() {
+        if (isErrorState) onClearPressed()
+
+        if (lastResultShown) {
+            expressionTokens.clear()
+            expressionDisplay.clear()
+            currentNumber.clear()
+            hasDecimal = false
+            lastResultShown = false
+            lastOperator = null
+            lastOperand = null
+        }
+
+        val num = currentNumber.toString()
+        if (num.isNotEmpty() && num != "0") {
+            expressionTokens.add(num)
+            expressionDisplay.append(formatExpressionNumber(num))
+            expressionTokens.add("×")
+            expressionDisplay.append("×")
+        } else if (expressionDisplay.isNotEmpty() && expressionDisplay.last() in listOf(')', '0'..'9')) {
+            expressionTokens.add("×")
+            expressionDisplay.append("×")
+        }
+
+        expressionTokens.add("(")
+        expressionDisplay.append("(")
+        openParensCount++
+        currentNumber.clear()
+        hasDecimal = false
+        updateDisplay()
+    }
+
+    private fun onCloseParenPressed() {
+        if (isErrorState) return
+        if (openParensCount <= 0) return
+
+        val num = currentNumber.toString()
+        if (num.isNotEmpty() && num != "0") {
+            expressionTokens.add(num)
+            expressionDisplay.append(formatExpressionNumber(num))
+        }
+
+        expressionTokens.add(")")
+        expressionDisplay.append(")")
+        openParensCount--
+        currentNumber.clear()
+        hasDecimal = false
+        updateDisplay()
+    }
+
     // ─────────────────────────────────────────────
-    //  Expression evaluator (operator precedence)
+    //  Expression evaluator (recursive descent, BigDecimal)
     // ─────────────────────────────────────────────
 
-    private fun evaluateExpression(tokens: List<String>): Double? {
+    private var evalPos = 0
+    private var evalTokens = listOf<String>()
+
+    private fun evaluateExpression(tokens: List<String>): BigDecimal? {
         try {
-            if (tokens.isEmpty()) return 0.0
+            if (tokens.isEmpty()) return BigDecimal.ZERO
 
-            // Parse into numbers and operators
-            val numbers = mutableListOf<Double>()
-            val operators = mutableListOf<String>()
+            evalTokens = tokens
+            evalPos = 0
 
-            var i = 0
-            while (i < tokens.size) {
-                val token = tokens[i]
-                if (token in listOf("+", "−", "×", "÷")) {
-                    operators.add(token)
-                } else {
-                    val value = token.toDoubleOrNull() ?: return null
-                    numbers.add(value)
-                }
-                i++
-            }
+            val result = evalParseExpression()
 
-            if (numbers.isEmpty()) return null
-            if (numbers.size != operators.size + 1) return null
+            if (tokens.lastOrNull() == "÷") return null
 
-            // First pass: × and ÷
-            var idx = 0
-            while (idx < operators.size) {
-                val op = operators[idx]
-                if (op == "×" || op == "÷") {
-                    val a = numbers[idx]
-                    val b = numbers[idx + 1]
-
-                    if (op == "÷" && b == 0.0) return null // divide by zero
-
-                    val res = if (op == "×") a * b else a / b
-                    numbers[idx] = res
-                    numbers.removeAt(idx + 1)
-                    operators.removeAt(idx)
-                } else {
-                    idx++
-                }
-            }
-
-            // Second pass: + and −
-            var result = numbers[0]
-            idx = 0
-            while (idx < operators.size) {
-                val op = operators[idx]
-                val b = numbers[idx + 1]
-                result = if (op == "+") result + b else result - b
-                idx++
-            }
-
-            return result
+            return result.stripTrailingZeros()
         } catch (e: Exception) {
             return null
         }
+    }
+
+    private fun evalParseExpression(): BigDecimal {
+        var result = evalParseTerm()
+        while (evalPos < evalTokens.size && (evalTokens[evalPos] == "+" || evalTokens[evalPos] == "−")) {
+            val op = evalTokens[evalPos++]
+            val term = evalParseTerm()
+            result = if (op == "+") result.add(term, MathContext.DECIMAL128) else result.subtract(term, MathContext.DECIMAL128)
+        }
+        return result
+    }
+
+    private fun evalParseTerm(): BigDecimal {
+        var result = evalParseFactor()
+        while (evalPos < evalTokens.size && (evalTokens[evalPos] == "×" || evalTokens[evalPos] == "÷")) {
+            val op = evalTokens[evalPos++]
+            val factor = evalParseFactor()
+            result = if (op == "×") result.multiply(factor, MathContext.DECIMAL128) else {
+                if (factor.compareTo(BigDecimal.ZERO) == 0) return BigDecimal.ZERO
+                result.divide(factor, 15, RoundingMode.HALF_UP)
+            }
+        }
+        return result
+    }
+
+    private fun evalParseFactor(): BigDecimal {
+        if (evalPos >= evalTokens.size) return BigDecimal.ZERO
+
+        val token = evalTokens[evalPos]
+
+        if (token == "(") {
+            evalPos++
+            val result = evalParseExpression()
+            if (evalPos < evalTokens.size && evalTokens[evalPos] == ")") evalPos++
+            return result
+        }
+
+        if (token == ")") {
+            evalPos++
+            return BigDecimal.ZERO
+        }
+
+        evalPos++
+        return token.toBigDecimalOrNull() ?: BigDecimal.ZERO
     }
 
     // ─────────────────────────────────────────────
     //  Formatting helpers
     // ─────────────────────────────────────────────
 
-    private fun formatResult(value: Double): String {
-        if (value.isNaN() || value.isInfinite()) return "Error"
-
-        val bd = BigDecimal.valueOf(value)
-
-        // If the value fits cleanly in 12 significant digits, show it without trailing zeros
-        val stripped = bd.stripTrailingZeros()
+    private fun formatResult(value: BigDecimal): String {
+        val stripped = value.stripTrailingZeros()
         val plain = stripped.toPlainString()
 
-        // If it's excessively long, scale it
         return if (plain.length > 15) {
             val df = DecimalFormat("#.##########")
             df.format(value)
@@ -377,20 +541,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun formatResult(value: Double): String {
+        if (value.isNaN() || value.isInfinite()) return "Error"
+        return formatResult(BigDecimal.valueOf(value))
+    }
+
     private fun formatExpressionNumber(num: String): String {
         val d = num.toDoubleOrNull() ?: return num
         return formatResult(d)
     }
 
     // ─────────────────────────────────────────────
-    //  Display update
+    //  Display helpers
     // ─────────────────────────────────────────────
+
+    private fun rebuildExpressionDisplay() {
+        expressionDisplay.clear()
+        for (token in expressionTokens) {
+            when (token) {
+                "+", "−", "×", "÷", "(", ")" -> expressionDisplay.append(token)
+                else -> expressionDisplay.append(formatExpressionNumber(token))
+            }
+        }
+    }
 
     private fun updateDisplay() {
         binding.tvExpression.text = expressionDisplay.toString()
         binding.tvResult.text = resultDisplay
 
-        // Dynamic text sizing for result based on length
         val resultLen = resultDisplay.length
         val size = when {
             resultLen > 14 -> 28f
