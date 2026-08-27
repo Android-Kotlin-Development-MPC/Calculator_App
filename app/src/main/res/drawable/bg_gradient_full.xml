@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Deep base -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="160"
+                android:startColor="#0B0020"
+                android:centerColor="#0D1B3E"
+                android:endColor="#061224" />
+        </shape>
+    </item>
+
+    <!-- Neon cyan radial glow (top-right) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="600"
+                android:centerX="0.85"
+                android:centerY="0.15"
+                android:startColor="#3300E5FF"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+
+    <!-- Violet / magenta radial glow (bottom-left) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="700"
+                android:centerX="0.2"
+                android:centerY="0.85"
+                android:startColor="#409C27B0"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+
+    <!-- Neon pink accent (center) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="500"
+                android:centerX="0.5"
+                android:centerY="0.55"
+                android:startColor="#20FF4081"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+
+</layer-list>

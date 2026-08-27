@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient_full"
+    android:fitsSystemWindows="true"
+    tools:context=".MainActivity">
+
+    <!-- Blur background container (API 31+ will blur this behind glass views) -->
+    <LinearLayout
+        android:id="@+id/mainContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="48dp"
+        android:paddingBottom="20dp">
+
+        <!-- Display Glass Card -->
+        <FrameLayout
+            android:id="@+id/displayCard"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/glass_card_bg"
+            android:padding="24dp"
+            android:clipChildren="false">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="end|bottom">
+
+                <!-- Expression line (top) -->
+                <TextView
+                    android:id="@+id/tvExpression"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-light"
+                    android:gravity="end"
+                    android:maxLines="2"
+                    android:scrollHorizontally="true"
+                    android:textColor="#B3FFFFFF"
+                    android:textIsSelectable="false"
+                    android:textSize="20sp"
+                    android:layout_marginBottom="8dp"
+                    tools:text="12 + 34 × 56" />
+
+                <!-- Result line (bottom, large) -->
+                <TextView
+                    android:id="@+id/tvResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFF"
+                    android:textIsSelectable="false"
+                    android:textSize="52sp"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="24sp"
+                    android:autoSizeMaxTextSize="52sp"
+                    tools:text="0" />
+
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Buttons Grid -->
+        <GridLayout
+            android:id="@+id/buttonGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="4"
+            android:rowCount="5"
+            android:useDefaultMargins="false">
+
+            <!-- Row 0: C  +/-  %  ÷ -->
+            <TextView
+                android:id="@+id/btnClear"
+                style="@style/Widget.GlassCalc.Action"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="C"
+                android:textSize="22sp" />
+
+            <TextView
+                android:id="@+id/btnNegate"
+                style="@style/Widget.GlassCalc.Action"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="+/−"
+                android:textSize="22sp" />
+
+            <TextView
+                android:id="@+id/btnPercent"
+                style="@style/Widget.GlassCalc.Action"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="%"
+                android:textSize="22sp" />
+
+            <TextView
+                android:id="@+id/btnDivide"
+                style="@style/Widget.GlassCalc.Operator"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="÷"
+                android:textSize="24sp" />
+
+            <!-- Row 1: 7  8  9  × -->
+            <TextView
+                android:id="@+id/btn7"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="7"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn8"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="8"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn9"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="9"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btnMultiply"
+                style="@style/Widget.GlassCalc.Operator"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="×"
+                android:textSize="24sp" />
+
+            <!-- Row 2: 4  5  6  - -->
+            <TextView
+                android:id="@+id/btn4"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="4"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn5"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="5"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn6"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="6"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btnSubtract"
+                style="@style/Widget.GlassCalc.Operator"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="−"
+                android:textSize="24sp" />
+
+            <!-- Row 3: 1  2  3  + -->
+            <TextView
+                android:id="@+id/btn1"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="1"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn2"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="2"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btn3"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="3"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btnAdd"
+                style="@style/Widget.GlassCalc.Operator"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="+"
+                android:textSize="24sp" />
+
+            <!-- Row 4: 0 (wide)  .  = -->
+            <TextView
+                android:id="@+id/btn0"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="2"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="0"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btnDecimal"
+                style="@style/Widget.GlassCalc.Number"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="."
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/btnEquals"
+                style="@style/Widget.GlassCalc.Operator"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1"
+                android:layout_rowWeight="1"
+                android:layout_margin="5dp"
+                android:gravity="center"
+                android:text="="
+                android:textSize="26sp" />
+
+        </GridLayout>
+
+    </LinearLayout>
+
+</FrameLayout>
